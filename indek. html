@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semangat Fia ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #1b0614 0%, #090208 75%, #000000 100%);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: pointer;
+    }
+
+    /* Teks Tengah */
+    .center-text {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      pointer-events: none;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    .center-text h1 {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.6rem, 6vw, 4.5rem);
+      font-weight: 400;
+      color: #fff5f8;
+      text-shadow:
+        0 0 10px rgba(255, 77, 136, 0.9),
+        0 0 25px rgba(255, 26, 102, 0.8),
+        0 0 45px rgba(255, 0, 85, 0.6);
+      letter-spacing: 2px;
+      animation: textPulse 1.6s ease-in-out infinite;
+    }
+
+    .center-text p {
+      font-size: clamp(0.75rem, 1.5vw, 0.95rem);
+      color: rgba(255, 194, 214, 0.85);
+      margin-top: 4px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .center-text.scattered {
+      transform: scale(1.25);
+      opacity: 0.45;
+    }
+
+    @keyframes textPulse {
+      0%, 100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.06);
+      }
+    }
+
+    /* Panel Kontrol Bawah */
+    .controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 105, 155, 0.25);
+      border-radius: 50px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    button {
+      background: rgba(255, 46, 110, 0.2);
+      color: #ffd6e4;
+      border: 1px solid rgba(255, 105, 155, 0.4);
+      padding: 8px 16px;
+      border-radius: 25px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: rgba(255, 46, 110, 0.55);
+      color: #fff;
+      box-shadow: 0 0 15px rgba(255, 46, 110, 0.6);
+      transform: translateY(-1px);
+    }
+
+    button.active {
+      background: linear-gradient(135deg, #ff2e6e, #ff6b9d);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 0 18px rgba(255, 46, 110, 0.8);
+    }
+
+    .hint {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+      font-size: 0.78rem;
+      color: rgba(255, 182, 206, 0.65);
+      letter-spacing: 0.5px;
+      text-align: center;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hint">Klik / sentuh layar untuk menyebarkan & menyatukan partikel ✨</div>
+
+  <div class="center-text" id="centerText">
+    <h1>Semangat Fia</h1>
+    <p>Kamu pasti bisa ✨</p>
+  </div>
+
+  <canvas id="heartCanvas"></canvas>
+
+  <div class="controls">
+    <button id="btnBurst">Sebar & Satukan</button>
+    <button id="btnToggleScatter">Mode: Menyatu</button>
+    <button id="btnRotateMode" class="active">Putar 3D</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('heartCanvas');
+    const ctx = canvas.getContext('2d');
+    const centerText = document.getElementById('centerText');
+    const btnBurst = document.getElementById('btnBurst');
+    const btnToggleScatter = document.getElementById('btnToggleScatter');
+    const btnRotateMode = document.getElementById('btnRotateMode');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      initParticles();
+    });
+
+    // Konfigurasi animasi
+    const PARTICLE_COUNT = 1400;
+    const particles = [];
+    const bgStars = [];
+    let angle = 0;
+    let isScattered = false;
+    let rotationMode = '3D'; // '3D', '2D', 'NONE'
+    let autoReformTimer = null;
+
+    // Warna palet pink, merah muda, ungu lembut, putih berkilau
+    const colors = [
+      '#ff1a66',
+      '#ff4d88',
+      '#ff80aa',
+      '#ffb3cc',
+      '#ff0055',
+      '#ff66b2',
+      '#ffffff'
+    ];
+
+    // Rumus parametrik bentuk hati
+    function getHeartPoint(t, scale) {
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return {
+        x: x * scale,
+        y: y * scale
+      };
+    }
+
+    // Bintang latar belakang
+    function initStars() {
+      bgStars.length = 0;
+      for (let i = 0; i < 120; i++) {
+        bgStars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          size: Math.random() * 1.6 + 0.3,
+          alpha: Math.random(),
+          speed: Math.random() * 0.02 + 0.005
+        });
+      }
+    }
+
+    class Particle {
+      constructor() {
+        this.reset(true);
+      }
+
+      reset(initial = false) {
+        const baseScale = Math.min(width, height) / 42;
+        const t = Math.random() * Math.PI * 2;
+        // Sebar ke dalam ketebalan garis hati agar terlihat bervolume
+        const spreadFactor = 1 - Math.pow(Math.random(), 2.8) * 0.32;
+        const pos = getHeartPoint(t, baseScale * spreadFactor);
+
+        // Sedikit variasi kedalaman Z untuk efek 3D
+        this.baseX = pos.x + (Math.random() - 0.5) * 10;
+        this.baseY = pos.y + (Math.random() - 0.5) * 10;
+        this.baseZ = (Math.random() - 0.5) * (baseScale * 6);
+
+        // Posisi acak saat menyebar
+        this.scatterX = (Math.random() - 0.5) * width * 1.4;
+        this.scatterY = (Math.random() - 0.5) * height * 1.4;
+        this.scatterZ = (Math.random() - 0.5) * 500;
+
+        if (initial) {
+          this.x = this.scatterX;
+          this.y = this.scatterY;
+          this.z = this.scatterZ;
+        }
+
+        this.vx = 0;
+        this.vy = 0;
+        this.vz = 0;
+
+        this.size = Math.random() * 2.4 + 1.1;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+        this.ease = Math.random() * 0.04 + 0.03;
+        this.floatOffset = Math.random() * Math.PI * 2;
+      }
+
+      // Ledakan menyebar cepat sebelum kembali menyatu
+      burst() {
+        const angleXY = Math.random() * Math.PI * 2;
+        const force = Math.random() * 28 + 10;
+        this.vx += Math.cos(angleXY) * force;
+        this.vy += Math.sin(angleXY) * force;
+        this.vz += (Math.random() - 0.5) * 35;
+      }
+
+      update(time, rotAngle, beatScale) {
+        let targetX, targetY, targetZ;
+
+        if (isScattered) {
+          // Melayang bebas saat mode menyebar aktif
+          targetX = this.scatterX + Math.sin(time * 0.001 + this.floatOffset) * 45;
+          targetY = this.scatterY + Math.cos(time * 0.0012 + this.floatOffset) * 45;
+          targetZ = this.scatterZ;
+        } else {
+          // Posisi bentuk hati berdenyut
+          let hx = this.baseX * beatScale;
+          let hy = this.baseY * beatScale;
+          let hz = this.baseZ * beatScale;
+
+          if (rotationMode === '3D') {
+            // Rotasi sumbu Y (efek memutar 3D)
+            const cosA = Math.cos(rotAngle);
+            const sinA = Math.sin(rotAngle);
+            targetX = hx * cosA - hz * sinA;
+            targetY = hy;
+            targetZ = hx * sinA + hz * cosA;
+          } else if (rotationMode === '2D') {
+            // Rotasi datar 2D memutar di tempat
+            const cosA = Math.cos(rotAngle);
+            const sinA = Math.sin(rotAngle);
+            targetX = hx * cosA - hy * sinA;
+            targetY = hx * sinA + hy * cosA;
+            targetZ = hz;
+          } else {
+            // Diam berdenyut saja
+            targetX = hx;
+            targetY = hy;
+            targetZ = hz;
+          }
+        }
+
+        // Fisika pegas menuju titik target
+        const dx = targetX - this.x;
+        const dy = targetY - this.y;
+        const dz = targetZ - this.z;
+
+        this.vx += dx * this.ease;
+        this.vy += dy * this.ease;
+        this.vz += dz * this.ease;
+
+        // Redaman (friction) agar gerakan halus
+        this.vx *= 0.82;
+        this.vy *= 0.82;
+        this.vz *= 0.82;
+
+        this.x += this.vx;
+        this.y += this.vy;
+        this.z += this.vz;
+      }
+
+      draw() {
+        // Proyeksi perspektif 3D
+        const fov = 550;
+        const scale = fov / (fov + this.z);
+        if (scale <= 0) return;
+
+        const screenX = width / 2 + this.x * scale;
+        const screenY = height / 2 + this.y * scale;
+        const radius = Math.max(0.5, this.size * scale);
+
+        ctx.beginPath();
+        ctx.arc(screenX, screenY, radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = Math.min(1, Math.max(0.25, scale * 0.85));
+        ctx.fill();
+      }
+    }
+
+    function initParticles() {
+      particles.length = 0;
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        particles.push(new Particle());
+      }
+      initStars();
+    }
+
+    // Fungsi memicu efek menyebar lalu menyatu lagi
+    function triggerScatterAndReform() {
+      clearTimeout(autoReformTimer);
+      isScattered = true;
+      centerText.classList.add('scattered');
+      btnToggleScatter.textContent = 'Mode: Menyebar';
+
+      particles.forEach(p => {
+        p.scatterX = (Math.random() - 0.5) * width * 1.25;
+        p.scatterY = (Math.random() - 0.5) * height * 1.25;
+        p.burst();
+      });
+
+      // Otomatis menyatu kembali setelah 1.8 detik
+      autoReformTimer = setTimeout(() => {
+        isScattered = false;
+        centerText.classList.remove('scattered');
+        btnToggleScatter.textContent = 'Mode: Menyatu';
+      }, 1800);
+    }
+
+    // Event Listener Tombol & Layar
+    canvas.addEventListener('click', triggerScatterAndReform);
+    btnBurst.addEventListener('click', triggerScatterAndReform);
+
+    btnToggleScatter.addEventListener('click', () => {
+      clearTimeout(autoReformTimer);
+      isScattered = !isScattered;
+      if (isScattered) {
+        centerText.classList.add('scattered');
+        btnToggleScatter.textContent = 'Mode: Menyebar';
+        particles.forEach(p => {
+          p.scatterX = (Math.random() - 0.5) * width * 1.25;
+          p.scatterY = (Math.random() - 0.5) * height * 1.25;
+          p.burst();
+        });
+      } else {
+        centerText.classList.remove('scattered');
+        btnToggleScatter.textContent = 'Mode: Menyatu';
+      }
+    });
+
+    btnRotateMode.addEventListener('click', () => {
+      if (rotationMode === '3D') {
+        rotationMode = '2D';
+        btnRotateMode.textContent = 'Putar 2D';
+      } else if (rotationMode === '2D') {
+        rotationMode = 'NONE';
+        btnRotateMode.textContent = 'Denyut Saja';
+      } else {
+        rotationMode = '3D';
+        btnRotateMode.textContent = 'Putar 3D';
+      }
+    });
+
+    // Loop Animasi Utama
+    function animate(time) {
+      // Efek jejak cahaya halus (motion trail)
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(11, 2, 10, 0.28)';
+      ctx.fillRect(0, 0, width, height);
+
+      // Gambar bintang latar belakang
+      bgStars.forEach(star => {
+        star.alpha += star.speed;
+        const opacity = (Math.sin(star.alpha) + 1) / 2 * 0.7;
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 210, 230, ${opacity})`;
+        ctx.fill();
+      });
+
+      // Kecepatan rotasi & denyut jantung
+      if (rotationMode !== 'NONE' && !isScattered) {
+        angle += 0.018;
+      }
+      const beatScale = 1 + Math.sin(time * 0.004) * 0.05;
+
+      // Update & gambar seluruh partikel dengan efek glow
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update(time, angle, beatScale);
+        particles[i].draw();
+      }
+      ctx.restore();
+
+      requestAnimationFrame(animate);
+    }
+
+    initParticles();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
